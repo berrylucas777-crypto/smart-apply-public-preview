@@ -2,12 +2,48 @@ const $ = id => document.getElementById(id);
 let lang = sessionStorage.getItem('preview-language') === 'zh' ? 'zh' : 'en';
 const nav = $('site-nav');
 const menu = document.querySelector('.menu-toggle');
+const header = document.querySelector('.site-header');
+const closeMenu = nav.querySelector('.drawer-close');
+const drawerMode = matchMedia('(max-width: 800px)');
+const desktopItems = [...nav.querySelectorAll('.nav-item')];
+let activeMenu;
+
+function setDesktopMenu(item) {
+  if (activeMenu === item) return;
+  activeMenu?.classList.remove('nav-active');
+  activeMenu = item;
+  activeMenu?.classList.add('nav-active');
+  header.classList.toggle('mega-open', Boolean(activeMenu));
+}
 
 function setMenu(open) {
   menu.setAttribute('aria-expanded', open);
   document.body.classList.toggle('menu-open', open);
+  $('main').inert = open;
+  document.querySelector('.footer').inert = open;
+  if (open) closeMenu.focus({preventScroll:true});
 }
 menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+closeMenu.addEventListener('click', () => { setMenu(false); menu.focus({preventScroll:true}); });
+header.querySelector('.nav-shade').addEventListener('click', () => setDesktopMenu(null));
+function updateHeader() {
+  header.classList.toggle('scrolled', window.scrollY > 64);
+}
+window.addEventListener('scroll', updateHeader, {passive:true});
+window.addEventListener('pageshow', updateHeader);
+updateHeader();
+drawerMode.addEventListener('change', () => { setMenu(false); setDesktopMenu(null); });
+for (const item of desktopItems) {
+  const panel = item.querySelector('.nav-panel');
+  const open = () => { if (!drawerMode.matches) setDesktopMenu(panel ? item : null); };
+  item.addEventListener('pointerenter', open);
+  item.querySelector(':scope > a').addEventListener('pointermove', open);
+  item.querySelector(':scope > a').addEventListener('focus', open);
+}
+header.addEventListener('pointerleave', () => {
+  if (!header.contains(document.activeElement) || document.activeElement === document.body) setDesktopMenu(null);
+});
+header.addEventListener('focusout', event => { if (!header.contains(event.relatedTarget)) setDesktopMenu(null); });
 nav.addEventListener('click', event => { if (event.target.closest('a')) setMenu(false); });
 nav.querySelectorAll('.sub-toggle').forEach(button => button.addEventListener('click', () => {
   const open = button.getAttribute('aria-expanded') !== 'true';
@@ -15,9 +51,23 @@ nav.querySelectorAll('.sub-toggle').forEach(button => button.addEventListener('c
   button.textContent = open ? '−' : '+';
 }));
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true' && !$('account-note').open) {
+    event.preventDefault();
     setMenu(false);
     menu.focus();
+  }
+  if (event.key === 'Escape' && activeMenu) {
+    const link = activeMenu.querySelector(':scope > a');
+    link.focus({preventScroll:true});
+    setDesktopMenu(null);
+  }
+  if (event.key === 'Tab' && menu.getAttribute('aria-expanded') === 'true' && !$('account-note').open) {
+    const links = [...nav.querySelectorAll('a,button')].filter(link=>link.getClientRects().length);
+    const next = event.shiftKey ? links.at(-1) : links[0];
+    if (document.activeElement === (event.shiftKey ? links[0] : links.at(-1))) {
+      event.preventDefault();
+      next?.focus();
+    }
   }
 });
 const language = $('language');
@@ -91,6 +141,13 @@ applyLanguage();
 
 const welcome = $('welcome');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const featured = document.querySelector('.home-grid');
+for (const [direction,name] of [[-1,'prev'],[1,'next']]) {
+  document.querySelector('[data-featured-'+name+']')?.addEventListener('click', () => {
+    const width = featured.firstElementChild.getBoundingClientRect().width;
+    featured.scrollBy({left:direction*(width+20),behavior:motion.matches?'instant':'smooth'});
+  });
+}
 if (welcome && !motion.matches && !sessionStorage.getItem('smart-apply-intro-seen')) {
   welcome.showModal();
   const timer = setTimeout(() => welcome.close(), 3400);
@@ -129,7 +186,8 @@ if (numberBanner && 'IntersectionObserver' in window) {
       function animate(now) {
         const progress = motion.matches ? 1 : Math.min(1, (now - start) / 1550);
         for (const counter of group) {
-          counter.textContent = Math.round(Number(counter.dataset.number) * (1 - (1 - progress) ** 3));
+          const target = Number(counter.dataset.number);
+          counter.textContent = progress === 1 ? target : Math.min(target-1, Math.floor(target * (1 - (1 - progress) ** 2)));
         }
         if (progress < 1) requestAnimationFrame(animate);
       }
@@ -138,14 +196,15 @@ if (numberBanner && 'IntersectionObserver' in window) {
     let observer;
     function observe() {
       observer?.disconnect();
+      const threshold = mobile.matches ? .995 : .82;
       observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          if (entry.intersectionRatio < .82) continue;
+          if (entry.intersectionRatio < threshold) continue;
           observer.unobserve(entry.target);
           const group = entry.target === track ? counters : [entry.target.querySelector('[data-number]')];
           animateCounters(group.filter(counter => !finished.has(counter)));
         }
-      }, {threshold: .82});
+      }, {threshold});
       if (mobile.matches) cards.forEach(card => observer.observe(card));
       else observer.observe(track);
     }
@@ -164,6 +223,7 @@ if (carousel) {
   let timer;
   let paused = reduced.matches;
   let touchX;
+  let motionEffects = [];
 
   function schedule() {
     clearTimeout(timer);
@@ -172,9 +232,30 @@ if (carousel) {
     }
   }
   function show(index) {
-    slides[position].hidden = true;
+    const direction = index < position ? -1 : 1;
+    const outgoing = slides[position];
     position = (index + slides.length) % slides.length;
-    slides[position].hidden = false;
+    const incoming = slides[position];
+    motionEffects.forEach(effect => effect.cancel());
+    for (const slide of slides) {
+      slide.hidden = slide !== incoming;
+      slide.inert = slide !== incoming;
+    }
+    if (!reduced.matches && outgoing !== incoming && typeof incoming.animate === 'function') {
+      outgoing.hidden = false;
+      const options = {duration:460,easing:'cubic-bezier(.23,.7,.3,1)',fill:'both'};
+      motionEffects = [
+        outgoing.animate([{transform:'translateX(0)'},{transform:'translateX('+(-direction*100)+'%)'}],options),
+        incoming.animate([{transform:'translateX('+(direction*100)+'%)'},{transform:'translateX(0)'}],options),
+      ];
+      const transition = motionEffects;
+      Promise.all(transition.map(effect => effect.finished)).then(() => {
+        outgoing.hidden = true;
+        transition.forEach(effect => effect.cancel());
+        if (motionEffects === transition) motionEffects = [];
+      }).catch(() => {});
+    }
+    slides[(position+1)%slides.length].querySelector('img').loading='eager';
     count.textContent = (position + 1) + ' of ' + slides.length;
     schedule();
   }
@@ -202,5 +283,6 @@ if (carousel) {
   carousel.addEventListener('focusout', () => requestAnimationFrame(schedule));
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', () => setPause(reduced.matches));
+  slides[1].querySelector('img').loading='eager';
   setPause(paused);
 }
