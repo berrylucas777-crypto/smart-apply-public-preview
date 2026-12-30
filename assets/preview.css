@@ -152,7 +152,7 @@ dialog::backdrop{background:#000a}
 @media(max-width:1000px){
  #site-nav>ul{gap:12px}
 }
-@media(max-width:800px){
+@media(max-width:800px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
  :root{--wrap:calc(100% - 32px)}
  h1,h2{font-size:24px;line-height:1.25}
  .utility,.header-actions{display:none}
@@ -295,7 +295,7 @@ main [id]{scroll-margin-top:145px}
 .page-photo:before{content:"";z-index:-1;background:linear-gradient(transparent,#0009)}
 .page-photo>figcaption{margin:24px;font-size:13px;font-weight:800;letter-spacing:.1em}
 .number-pages{gap:16px}
-@media(max-width:800px){
+@media(max-width:800px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
   main [id]{scroll-margin-top:70px}
   main p,main .sub,.city-splits p,.contact-rows>div>a,.contact-rows>div>span{font-size:14px;line-height:22px}
   main .sub,.page-head .sub,.page-head p,.team-spread p{font-size:15px;line-height:24px}
@@ -380,6 +380,17 @@ main [id]{scroll-margin-top:145px}
 .cover-funding{--frame-position:50% 67%}
 .cover-news{--frame-position:55% 58%}
 
+/* Keep the wide photograph bright outside the caption and navigation. */
+@media(min-aspect-ratio:901/1000) and (min-width:768px){
+  .cover-slide::after{background:
+    linear-gradient(180deg,#040816c4,#040816a8 108px,transparent 205px),
+    linear-gradient(90deg,#04081632,transparent 76%),
+    linear-gradient(0deg,#04081654,transparent 30%);}
+  .cover-copy::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+    inset:-85px auto -54px -110px;width:min(70vw,775px);
+    background:radial-gradient(ellipse closest-side at 47% 51%,#040816a3 30%,#04081694 51%,#04081676 68%,#04081640 83%,transparent 100%);
+    transform:scale(1.34,1.13);}
+}
 @media(max-aspect-ratio:9/10),(max-width:767px){
   .cover-slide{grid-template-rows:none;align-items:end;padding:0}
   .cover-slide>picture{position:absolute;inset:0;z-index:-2}
@@ -392,22 +403,22 @@ main [id]{scroll-margin-top:145px}
   .cover-copy h1,.cover-copy h2{margin-bottom:12px}
   .cover-copy p{font-size:16px;line-height:1.47;margin-bottom:18px}
   .cover-copy .btn{width:fit-content;min-height:56px}
-  .cover-choose{--portrait-position:70% 57%}
-  .cover-documents{--portrait-position:37% 66%}
+  .cover-choose{--portrait-position:71% 57%}
+  .cover-documents{--portrait-position:52% 66%}
   .cover-matching{--portrait-position:24% 69%}
   .cover-campus{--portrait-position:41% 74%}
   .cover-funding{--portrait-position:16% 68%}
   .cover-consult{--portrait-position:50% 56%}
   .cover-news{--portrait-position:52% 63%}
-  .cover-arrival{--portrait-position:65% 0%}
+  .cover-arrival{--portrait-position:50% 0%}
   .cover-controls{background:rgba(4,8,22,.61)}
 }
 @media(max-width:380px){
   .cover-copy,.cover-matching .cover-copy{width:calc(100% - 40px);margin-bottom:96px}
   .cover-copy h1,.cover-copy h2{font-size:22px}
   .cover-copy p{font-size:14px;line-height:1.35;margin-bottom:12px}
-  .cover-choose .cover-copy h1{line-height:1.12}
-  .cover-choose .cover-copy p{line-height:1.28}
+  .cover-choose .cover-copy h1{line-height:1.06;margin-bottom:8px}
+  .cover-choose .cover-copy p{line-height:1.16}
   .cover-slide::after{background:
     linear-gradient(180deg,rgba(4,8,22,.81),rgba(4,8,22,.46) 72px,transparent 152px),
     linear-gradient(0deg,rgba(4,8,22,.80),rgba(4,8,22,.71) 38%,rgba(4,8,22,.60) 60%,transparent 73%);}
@@ -423,4 +434,41 @@ main [id]{scroll-margin-top:145px}
   .cover-copy h1,.cover-copy h2{font-size:30px}
   .cover-copy p{font-size:16px;line-height:23px;margin-bottom:16px}
   .cover-matching .cover-copy{margin-bottom:0}
+}
+
+@media(min-width:600px) and (max-aspect-ratio:9/10){
+  .cover-choose{--portrait-position:70% 57%}
+  .cover-documents{--portrait-position:37% 66%}
+  .cover-arrival{--portrait-position:65% 0%}
+  .cover-campus{--portrait-position:85% 74%}
+}
+
+/* Keep the front of the page and carousel in view on a rotated phone. */
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .cover{height:100svh;min-height:320px}
+  .cover-slide{inset:0;align-items:end}
+  .cover-slide>picture>img{object-position:var(--landscape-position,var(--frame-position,50% 50%))}
+  .cover-copy,.cover-matching .cover-copy{width:calc(100% - 64px);align-self:end;margin:0 auto 54px;padding:0}
+  .cover-matching .cover-copy{align-self:start;margin-top:74px}
+  .masthead .menu-toggle{background:#030724d9;padding:3px 5px;border-radius:3px}
+  .cover-copy>:is(h1,h2,p){max-width:min(490px,78%)}
+  .cover-copy :is(h1,h2){font-size:20px;margin-bottom:6px}
+  .cover-copy p{font-size:14px;line-height:1.28;margin-bottom:8px}
+  .cover-copy .btn{min-height:44px}
+  .cover-controls{height:49px}
+  .cover-controls .round{width:36px;height:36px}
+  .cover-slide::after{background:
+    linear-gradient(180deg,#040816c4,transparent 100px),
+    linear-gradient(90deg,#040816bf,#0408169d 72%,transparent 95%),
+    linear-gradient(0deg,#04081652,transparent 30%);}
+}
+@media(min-width:801px) and (max-width:1150px) and (min-aspect-ratio:901/1000) and (min-height:501px){
+  .cover-consult .cover-copy{margin-bottom:190px}
+}
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .cover-consult{--landscape-position:50% 100%}
+  .cover-consult .cover-copy{align-self:start;margin-top:68px}
+  .cover-consult .cover-copy p{max-width:min(390px,68%)}
+  .cover-news .cover-copy h2{margin-bottom:3px}
+  .cover-news .cover-copy p{margin-bottom:4px}
 }

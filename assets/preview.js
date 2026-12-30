@@ -4,7 +4,7 @@ const nav = $('site-nav');
 const menu = document.querySelector('.menu-toggle');
 const header = document.querySelector('.site-header');
 const closeMenu = nav.querySelector('.drawer-close');
-const drawerMode = matchMedia('(max-width: 800px)');
+const drawerMode = matchMedia('(max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)');
 const desktopItems = [...nav.querySelectorAll('.nav-item')];
 let activeMenu;
 
@@ -251,7 +251,7 @@ if (carousel) {
     image.loading = 'eager';
     const job = (async () => {
       if (await decodeImage(image)) return true;
-      const portrait = matchMedia('(max-aspect-ratio: 9/10), (max-width: 767px)').matches;
+      const portrait = matchMedia('(max-aspect-ratio: 9/10), (max-width: 767px) and (orientation: portrait)').matches;
       image.closest('picture').querySelectorAll('source').forEach(source => source.remove());
       image.removeAttribute('srcset');
       const tablet = matchMedia('(min-width: 600px) and (max-aspect-ratio: 9/10)').matches;
