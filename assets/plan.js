@@ -17,17 +17,17 @@ window.savePreviewShortlist = function savePreviewShortlist(shortlist, button) {
     }
   }
   const feedback = document.querySelector('[data-save-feedback]');
-  const message = text => { if (feedback) feedback.textContent = text; };
+  const message = (english, chinese) => { if (feedback) feedback.textContent = lang === 'zh' ? chinese : english; };
   if (!items.size) {
-    message('Run the matcher to generate a shortlist first.');
+    message('Run the matcher to generate a shortlist first.', '请先生成院校名单。');
     return;
   }
   try {
     localStorage.setItem(savedKey, JSON.stringify([...items.values()]));
-    message('Shortlist saved on this device. Open My study plan to see it.');
-    if (button) button.textContent = 'Saved on this device';
+    message('Shortlist saved on this device. Open My study plan to see it.', '院校名单已保存至此设备，可在「我的留学计划」查看。');
+    if (button) button.textContent = lang === 'zh' ? '已保存至此设备' : 'Saved on this device';
   } catch {
-    message('Browser storage is unavailable. You can still print your shortlist.');
+    message('Browser storage is unavailable. You can still print your shortlist.', '此浏览器无法保存，你仍可打印院校名单。');
   }
 };
 
@@ -46,7 +46,7 @@ if (entries) {
         list.append(item);
       }
     } else {
-      list.textContent = 'There is no shortlist saved in this browser yet.';
+      list.textContent = lang === 'zh' ? '当前浏览器还没有保存院校名单。' : 'There is no shortlist saved in this browser yet.';
     }
     clearButton.hidden = !rows?.length;
     entries.append(list);
@@ -55,9 +55,9 @@ if (entries) {
     try {
       localStorage.removeItem(savedKey);
       renderSaved();
-      status.textContent = 'Shortlist cleared.';
+      status.textContent = lang === 'zh' ? '已清除院校名单。' : 'Shortlist cleared.';
     } catch {
-      status.textContent = 'Browser storage is unavailable.';
+      status.textContent = lang === 'zh' ? '此浏览器无法保存。' : 'Browser storage is unavailable.';
     }
   });
   const checklist = [...document.querySelectorAll('[data-step]')];
@@ -68,9 +68,10 @@ if (entries) {
       try {
         localStorage.setItem(checklistKey, JSON.stringify(checklist.filter(x => x.checked).map(x => x.dataset.step)));
       } catch {
-        status.textContent = 'Browser storage is unavailable.';
+        status.textContent = lang === 'zh' ? '此浏览器无法保存。' : 'Browser storage is unavailable.';
       }
     });
   }
   renderSaved();
+  document.addEventListener('previewlanguagechange',renderSaved);
 }

@@ -25,7 +25,15 @@ function setMenu(open) {
 }
 menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
 closeMenu.addEventListener('click', () => { setMenu(false); menu.focus({preventScroll:true}); });
-header.querySelector('.nav-shade').addEventListener('click', () => setDesktopMenu(null));
+const navShade = header.querySelector('.nav-shade');
+navShade.addEventListener('click', () => {
+  setDesktopMenu(null);
+  if (drawerMode.matches && menu.getAttribute('aria-expanded') === 'true') {
+    setMenu(false);
+    menu.focus({preventScroll:true});
+  }
+});
+navShade.addEventListener('pointerenter', () => setDesktopMenu(null));
 function updateHeader() {
   header.classList.toggle('scrolled', window.scrollY > 64);
 }
@@ -82,6 +90,7 @@ function applyLanguage() {
   }
   for (const [node, english] of numberLabels) node.textContent = lang === 'zh' ? node.dataset.labelZh : english;
   renderSchools();
+  document.dispatchEvent(new Event('previewlanguagechange'));
 }
 language.addEventListener('click', () => {
   lang = lang === 'en' ? 'zh' : 'en';
