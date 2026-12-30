@@ -551,3 +551,18 @@ main [id]{scroll-margin-top:145px}
 @media(max-width:700px) and (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   .cover-matching .cover-copy .btn{display:flex;margin-inline-start:auto}
 }
+
+/* Leave room for the eyes above the wide scholarship photograph's focal point. */
+@media(min-aspect-ratio:7/2) and (min-width:801px) and (min-height:501px){
+  .cover-funding{--frame-position:50% 49%}
+}
+.cover-consult .cover-copy.hero-copy-compact{width:var(--hero-copy-width)}
+
+/* High desktop zoom can leave less than 501 CSS pixels of window height.
+   Keep the desktop crop in that case without changing touch landscape. */
+@media(min-width:600px) and (max-height:500px) and (min-aspect-ratio:6/5) and (pointer:fine){
+  .cover-consult{
+    --frame-position:36% clamp(100%,50%,calc(100% + 12.1vw - 93px));
+    --portrait-position:var(--frame-position);
+  }
+}

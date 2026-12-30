@@ -54,7 +54,9 @@ const fitHeroCopy = (() => {
         .filter(r=>r.width&&r.height);
       const collides = (rects,face,gap) => rects.some(rect=>face.some(f=>overlap(rect,f,gap)));
       const initial = textBoxes();
-      if (!initial.length || !collides([...initial,...fixed],baseFeatures.filter(usable),2)) return;
+      const chromeGap = 6;
+      if (!initial.length) return;
+      if (!collides(initial,fixed,chromeGap) && !collides([...initial,...fixed],baseFeatures.filter(usable),2)) return;
 
       const originalVisible = baseFeatures.filter(fullyVisible).length;
       const photoChoices = [];
@@ -75,7 +77,7 @@ const fitHeroCopy = (() => {
       photoChoices.sort((a,b)=>a.cost-b.cost);
       let best;
       const margin = image.width<700?16:Math.min(32,image.width*.04);
-      const navBottom = Math.max(image.top,...navigation.map(n=>n.bottom))+6;
+      const navBottom = Math.max(image.top,...navigation.map(n=>n.bottom))+chromeGap;
       const minY = navBottom;
       const maxY = controls.top-7;
       const widths = [0,Math.min(420,image.width*.38),Math.min(315,image.width*.31),Math.min(250,image.width*.28)];
@@ -104,7 +106,8 @@ const fitHeroCopy = (() => {
             for(const y of yValues){
               const total=cost+Math.abs(x)*1.07+Math.abs(y);
               if(best && total>=best.cost) continue;
-              if(!collides(aligned.map(r=>move(r,0,y)),crop.f,2)){
+              const placed=aligned.map(r=>move(r,0,y));
+              if(!collides(placed,fixed,chromeGap) && !collides(placed,crop.f,2)){
                 best={...crop,dx:x,dy:y,width,cost:total};
               }
             }
