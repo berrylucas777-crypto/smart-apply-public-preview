@@ -235,37 +235,109 @@ if (carousel) {
   let motionEffects = [];
   let wanted = 0;
   let request = 0;
-  const pendingImages = new WeakMap();
+  const imageJobs = new WeakMap();
+  let resizeFrame;
 
-  function decodeImage(image) {
-    let timeout;
-    return Promise.race([
-      image.decode().then(() => image.naturalWidth > 0, () => false),
-      new Promise(resolve => { timeout = setTimeout(() => resolve(false), 15000); }),
-    ]).finally(() => clearTimeout(timeout));
+  function sourcesFor(slide) {
+    const picture = slide.querySelector('picture');
+    const image = picture.querySelector('img');
+    const source = [...picture.querySelectorAll('source')].find(node => matchMedia(node.media).matches) || image;
+    return source.srcset.split(',').map(candidate => new URL(candidate.trim().split(/\s+/)[0],location.href).href);
+  }
+
+  function variant(slide) {
+    const urls = sourcesFor(slide);
+    const index = devicePixelRatio > 1 ? urls.length-1 : 0;
+    return {key: urls[index], candidates: [...new Set([urls[index],urls[0],new URL('hero/fallback.webp',location.href).href])]};
+  }
+
+  function loadCandidate(url,signal) {
+    const image = new Image();
+    image.alt = '';
+    image.className = 'cover-rescue';
+    image.src = url;
+    let timer;
+    let abort;
+    const finish = Promise.race([
+      image.decode().then(() => image.naturalWidth > 0 ? image : null, () => null),
+      new Promise(resolve => {
+        abort = () => { image.removeAttribute('src'); resolve(null); };
+        signal.addEventListener('abort',abort,{once:true});
+        timer = setTimeout(abort,15000);
+      }),
+    ]);
+    return finish.finally(() => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort',abort);
+    });
+  }
+
+  function stillCurrent(slide,job) {
+    return imageJobs.get(slide) === job && variant(slide).key === job.key;
+  }
+
+  function paintPhoto(slide,job,image) {
+    const primary = slide.querySelector('picture img');
+    const preferred = primary.currentSrc === job.key && primary.complete && primary.naturalWidth;
+    if (preferred) image = null;
+    const url = image?.src || primary.currentSrc;
+    if (!stillCurrent(slide,job) || !url) return false;
+    slide.querySelector('.cover-rescue')?.remove();
+    if (image && !(primary.currentSrc === url && primary.complete && primary.naturalWidth)) {
+      slide.append(image);
+    }
+    job.url = url;
+    if (!slide.hidden && typeof fitHeroCopy === 'function') fitHeroCopy(slide,url);
+    return true;
   }
 
   function prepare(slide) {
-    const image = slide.querySelector('img');
-    if (pendingImages.has(image)) return pendingImages.get(image);
-    image.loading = 'eager';
-    const job = (async () => {
-      if (await decodeImage(image)) return true;
-      const sources = [...image.closest('picture').querySelectorAll('source')];
-      const selected = sources.find(source => matchMedia(source.media).matches) || image;
-      const lowDensity = selected.srcset.split(',')[0].trim().split(/\s+/)[0] || image.src;
-      sources.forEach(source => source.remove());
-      image.removeAttribute('srcset');
-      if (!image.currentSrc.endsWith(lowDensity)) {
-        image.src = lowDensity;
-        if (await decodeImage(image)) return true;
+    const {key,candidates} = variant(slide);
+    const previous = imageJobs.get(slide);
+    if (previous?.key === key) return previous;
+    previous?.controller.abort();
+    const job = {key,controller:new AbortController(),url:null};
+    imageJobs.set(slide,job);
+    const primary = slide.querySelector('picture img');
+    primary.loading = 'eager';
+    job.ready = (async () => {
+      for (const url of candidates) {
+        if (!stillCurrent(slide,job)) return false;
+        if (primary.currentSrc === url && primary.complete && primary.naturalWidth) {
+          return paintPhoto(slide,job);
+        }
+        const image = await loadCandidate(url,job.controller.signal);
+        if (image) return paintPhoto(slide,job,image);
       }
-      image.src = 'hero/fallback.webp';
-      return decodeImage(image);
+      return false;
     })();
-    pendingImages.set(image,job);
-    job.finally(() => pendingImages.delete(image));
     return job;
+  }
+
+  function refreshPhotos() {
+    const slide = slides[position];
+    const job = prepare(slide);
+    const displayed = slide.querySelector('.cover-rescue')?.src || job.url || slide.querySelector('picture img').currentSrc;
+    if (displayed && typeof fitHeroCopy === 'function') fitHeroCopy(slide,displayed);
+    if (wanted !== position) prepare(slides[wanted]);
+    prepare(slides[(position+1)%slides.length]);
+  }
+
+  function onResize() {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      motionEffects.forEach(effect => effect.cancel());
+      slides.forEach((slide,index) => { slide.hidden = index !== position; });
+      refreshPhotos();
+    });
+  }
+
+  for (const slide of slides) {
+    const primary = slide.querySelector('picture img');
+    primary.addEventListener('load', () => {
+      const job = imageJobs.get(slide);
+      if (job && primary.currentSrc === job.key && stillCurrent(slide,job)) paintPhoto(slide,job);
+    });
   }
 
   function schedule() {
@@ -279,6 +351,7 @@ if (carousel) {
     position = index;
     const incoming = slides[position];
     motionEffects.forEach(effect => effect.cancel());
+    if (typeof fitHeroCopy === 'function') fitHeroCopy(incoming,imageJobs.get(incoming).url);
     for (const slide of slides) {
       slide.hidden = slide !== incoming;
       slide.inert = slide !== incoming;
@@ -308,11 +381,16 @@ if (carousel) {
     const index = wanted;
     if (index === position) { carousel.removeAttribute('aria-busy'); schedule(); return; }
     carousel.setAttribute('aria-busy','true');
-    const ready = await prepare(slides[index]);
-    if (id !== request) return;
+    const slide = slides[index];
+    let job, ready;
+    do {
+      job = prepare(slide);
+      ready = await job.ready;
+      if (id !== request) return;
+    } while (!stillCurrent(slide,job));
     carousel.removeAttribute('aria-busy');
     if (ready) show(index,direction);
-    else { wanted = position; schedule(); }
+    else { imageJobs.delete(slide); wanted = position; schedule(); }
   }
   function setPause(value) {
     paused = value;
@@ -338,6 +416,25 @@ if (carousel) {
   carousel.addEventListener('focusout', () => requestAnimationFrame(schedule));
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', () => setPause(reduced.matches));
-  prepare(slides[0]).then(ok => { if (ok) prepare(slides[1]); });
+  const header = document.querySelector('.site-header');
+  let headerFixed = header.classList.contains('scrolled');
+  new MutationObserver(() => {
+    const fixed = header.classList.contains('scrolled');
+    if (headerFixed && !fixed) onResize();
+    headerFixed = fixed;
+  }).observe(header,{attributes:true,attributeFilter:['class']});
+  function watchDensity() {
+    const density = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    density.addEventListener('change',() => {
+      watchDensity();
+      onResize();
+    },{once:true});
+  }
+  watchDensity();
+  window.addEventListener('resize',onResize);
+  window.addEventListener('pageshow',onResize);
+  document.addEventListener('previewlanguagechange',onResize);
+  document.fonts.ready.then(onResize);
+  refreshPhotos();
   setPause(paused);
 }

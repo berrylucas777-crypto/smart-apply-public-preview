@@ -497,7 +497,7 @@ main [id]{scroll-margin-top:145px}
   .cover-copy :is(h1,h2){font-size:20px;margin-bottom:6px}
   .cover-copy p{font-size:14px;line-height:1.28;margin-bottom:8px}
   .cover-copy .btn{min-height:44px}
-  .cover-controls{height:49px}
+  .cover-controls{height:clamp(41px,7.2vw,49px)}
   .cover-controls .round{width:36px;height:36px}
   .cover-slide::after{background:
     linear-gradient(180deg,#040816c4,transparent 100px),
@@ -528,3 +528,22 @@ main [id]{scroll-margin-top:145px}
   .cover-choose .cover-copy h1{font-size:18px;margin-bottom:3px}
   .cover-choose .cover-copy p{line-height:1.2}
 }
+
+/* Keep the decoded photo full bleed, including when a density fallback is used. */
+.cover-slide>picture>img,.cover-slide>.cover-rescue{
+  object-position:var(--hero-photo-position,var(--frame-position,50% 50%));
+}
+@media(max-aspect-ratio:1/1),(max-width:767px){
+  .cover-slide>picture>img,.cover-slide>.cover-rescue{
+    object-position:var(--hero-photo-position,var(--portrait-position,50% 50%));
+  }
+}
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .cover-slide>picture>img,.cover-slide>.cover-rescue{
+    object-position:var(--hero-photo-position,var(--landscape-position,var(--frame-position,50% 50%)));
+  }
+}
+.cover-slide>.cover-rescue{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover}
+.cover-slide[data-hero-measure]{display:grid!important;visibility:hidden;pointer-events:none}
+.hero-copy-adjusted{translate:var(--hero-copy-x,0px) var(--hero-copy-y,0px)}
+.cover-copy.hero-copy-compact>:is(h1,h2,p){max-width:var(--hero-copy-width)}
