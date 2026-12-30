@@ -472,3 +472,16 @@ main [id]{scroll-margin-top:145px}
   .cover-news .cover-copy h2{margin-bottom:3px}
   .cover-news .cover-copy p{margin-bottom:4px}
 }
+@media(max-height:350px) and (orientation:landscape) and (pointer:coarse){
+  .cover-slide:not(.cover-matching):not(.cover-consult) .cover-copy{
+    width:calc(100% - 48px);margin-bottom:55px;padding-right:184px;
+  }
+  .cover-slide:not(.cover-matching):not(.cover-consult) .cover-copy>:is(h1,h2,p){max-width:100%}
+  .cover-slide:not(.cover-matching):not(.cover-consult) .cover-copy .btn{
+    position:absolute;right:0;bottom:0;max-width:170px;padding:0 14px;
+  }
+  .cover-slide:not(.cover-matching):not(.cover-consult) .cover-copy p{margin-bottom:0}
+  .cover-consult .cover-copy p{max-width:245px}
+  .cover-choose .cover-copy h1{font-size:18px;margin-bottom:3px}
+  .cover-choose .cover-copy p{line-height:1.2}
+}
