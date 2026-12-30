@@ -547,3 +547,7 @@ main [id]{scroll-margin-top:145px}
 .cover-slide[data-hero-measure]{display:grid!important;visibility:hidden;pointer-events:none}
 .hero-copy-adjusted{translate:var(--hero-copy-x,0px) var(--hero-copy-y,0px)}
 .cover-copy.hero-copy-compact>:is(h1,h2,p){max-width:var(--hero-copy-width)}
+
+@media(max-width:700px) and (max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .cover-matching .cover-copy .btn{display:flex;margin-inline-start:auto}
+}
