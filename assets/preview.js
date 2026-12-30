@@ -233,17 +233,50 @@ if (carousel) {
   let paused = reduced.matches;
   let touchX;
   let motionEffects = [];
+  let wanted = 0;
+  let request = 0;
+  const pendingImages = new WeakMap();
+
+  function decodeImage(image) {
+    let timeout;
+    return Promise.race([
+      image.decode().then(() => image.naturalWidth > 0, () => false),
+      new Promise(resolve => { timeout = setTimeout(() => resolve(false), 4800); }),
+    ]).finally(() => clearTimeout(timeout));
+  }
+
+  function prepare(slide) {
+    const image = slide.querySelector('img');
+    if (pendingImages.has(image)) return pendingImages.get(image);
+    image.loading = 'eager';
+    const job = (async () => {
+      if (await decodeImage(image)) return true;
+      const portrait = matchMedia('(max-aspect-ratio: 9/10), (max-width: 767px)').matches;
+      image.closest('picture').querySelectorAll('source').forEach(source => source.remove());
+      image.removeAttribute('srcset');
+      const tablet = matchMedia('(min-width: 600px) and (max-aspect-ratio: 9/10)').matches;
+      const lowDensity = image.dataset.poster + (tablet ? '-t.webp' : portrait ? '-m.webp' : '-d.webp');
+      if (!image.currentSrc.endsWith(lowDensity)) {
+        image.src = lowDensity;
+        if (await decodeImage(image)) return true;
+      }
+      image.src = 'hero/fallback.webp';
+      return decodeImage(image);
+    })();
+    pendingImages.set(image,job);
+    job.finally(() => pendingImages.delete(image));
+    return job;
+  }
 
   function schedule() {
     clearTimeout(timer);
-    if (!paused && !document.hidden && !carousel.matches(':focus-within')) {
-      timer = setTimeout(() => show(position + 1), 10500);
+    if (!paused && !document.hidden && !carousel.matches(':focus-within') && !carousel.hasAttribute('aria-busy')) {
+      timer = setTimeout(() => advance(1), 10500);
     }
   }
-  function show(index) {
-    const direction = index < position ? -1 : 1;
+  function show(index,direction) {
     const outgoing = slides[position];
-    position = (index + slides.length) % slides.length;
+    position = index;
     const incoming = slides[position];
     motionEffects.forEach(effect => effect.cancel());
     for (const slide of slides) {
@@ -264,9 +297,22 @@ if (carousel) {
         if (motionEffects === transition) motionEffects = [];
       }).catch(() => {});
     }
-    slides[(position+1)%slides.length].querySelector('img').loading='eager';
+    prepare(slides[(position+1)%slides.length]);
     count.textContent = (position + 1) + ' of ' + slides.length;
     schedule();
+  }
+  async function advance(direction) {
+    clearTimeout(timer);
+    const id = ++request;
+    wanted = (wanted + direction + slides.length) % slides.length;
+    const index = wanted;
+    if (index === position) { carousel.removeAttribute('aria-busy'); schedule(); return; }
+    carousel.setAttribute('aria-busy','true');
+    const ready = await prepare(slides[index]);
+    if (id !== request) return;
+    carousel.removeAttribute('aria-busy');
+    if (ready) show(index,direction);
+    else { wanted = position; schedule(); }
   }
   function setPause(value) {
     paused = value;
@@ -274,24 +320,24 @@ if (carousel) {
     pause.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
     schedule();
   }
-  carousel.querySelector('[data-prev]').addEventListener('click', () => show(position - 1));
-  carousel.querySelector('[data-next]').addEventListener('click', () => show(position + 1));
+  carousel.querySelector('[data-prev]').addEventListener('click', () => advance(-1));
+  carousel.querySelector('[data-next]').addEventListener('click', () => advance(1));
   pause.addEventListener('click', () => setPause(!paused));
   carousel.addEventListener('keydown', event => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      show(position + (event.key === 'ArrowRight' ? 1 : -1));
+      advance(event.key === 'ArrowRight' ? 1 : -1);
     }
   });
   carousel.addEventListener('touchstart', event => { touchX = event.changedTouches[0].clientX; }, {passive:true});
   carousel.addEventListener('touchend', event => {
     const travel = event.changedTouches[0].clientX - touchX;
-    if (Math.abs(travel) > 55) show(position + (travel < 0 ? 1 : -1));
+    if (Math.abs(travel) > 55) advance(travel < 0 ? 1 : -1);
   }, {passive:true});
   carousel.addEventListener('focusin', schedule);
   carousel.addEventListener('focusout', () => requestAnimationFrame(schedule));
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', () => setPause(reduced.matches));
-  slides[1].querySelector('img').loading='eager';
+  prepare(slides[0]).then(ok => { if (ok) prepare(slides[1]); });
   setPause(paused);
 }
