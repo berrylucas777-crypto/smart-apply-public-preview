@@ -241,7 +241,7 @@ if (carousel) {
     let timeout;
     return Promise.race([
       image.decode().then(() => image.naturalWidth > 0, () => false),
-      new Promise(resolve => { timeout = setTimeout(() => resolve(false), 4800); }),
+      new Promise(resolve => { timeout = setTimeout(() => resolve(false), 15000); }),
     ]).finally(() => clearTimeout(timeout));
   }
 
