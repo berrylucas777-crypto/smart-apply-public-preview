@@ -381,10 +381,10 @@ main [id]{scroll-margin-top:145px}
   .cover-copy h1,.cover-copy h2{margin-bottom:8px}
   .cover-copy .btn{width:100%;min-height:47px}
   .cover-choose{--phone-focus:center 28%}
-  .cover-funding{--phone-focus:center 45%}
-  .cover-news{--phone-focus:center 38%}
+  .cover-funding{--phone-focus:35% 45%}
+  .cover-news{--phone-focus:72% 38%}
   .cover-campus{--phone-focus:center 37%}
-  .cover-arrival{--phone-focus:center 35%}
+  .cover-arrival{--phone-focus:74% 35%}
   .cover-controls{background:#060b20;z-index:2}
   .masthead .menu-toggle{background:#030724d9;padding:3px 5px;border-radius:3px;right:0}
   .site-header.scrolled .menu-toggle{background:transparent}
