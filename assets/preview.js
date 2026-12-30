@@ -251,10 +251,10 @@ if (carousel) {
     image.loading = 'eager';
     const job = (async () => {
       if (await decodeImage(image)) return true;
-      const portrait = matchMedia('(max-aspect-ratio: 9/10), (max-width: 767px) and (orientation: portrait)').matches;
+      const portrait = matchMedia('(max-aspect-ratio: 1/1), (max-width: 767px) and (orientation: portrait)').matches;
       image.closest('picture').querySelectorAll('source').forEach(source => source.remove());
       image.removeAttribute('srcset');
-      const tablet = matchMedia('(min-width: 600px) and (max-aspect-ratio: 9/10)').matches;
+      const tablet = matchMedia('(min-width: 600px) and (max-aspect-ratio: 1/1)').matches;
       const lowDensity = image.dataset.poster + (tablet ? '-t.webp' : portrait ? '-m.webp' : '-d.webp');
       if (!image.currentSrc.endsWith(lowDensity)) {
         image.src = lowDensity;
