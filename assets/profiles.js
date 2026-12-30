@@ -118,8 +118,7 @@
   }
   function open(name){trigger=document.activeElement;current=name;render();modal.showModal();document.body.style.overflow='hidden';var c=document.getElementById('uniModalClose');if(c)c.focus()}
   function close(){modal.close();document.body.style.overflow='';trigger?.focus()}
-  schools.addEventListener('click',function(e){var card=e.target.closest('article.school');if(!card)return;open(card.getAttribute('data-name'))});
-  schools.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var card=e.target.closest('article.school');if(!card)return;e.preventDefault();open(card.getAttribute('data-name'))});
+  schools.addEventListener('click',function(e){var card=e.target.closest('article.school');if(!card || e.target.closest('a'))return;open(card.getAttribute('data-name'))});
   modal.addEventListener('click',function(e){if(e.target===modal||e.target.getAttribute('data-close')||e.target.id==='uniModalClose')close()});
   modal.addEventListener('cancel', event => { event.preventDefault(); close(); });
   document.getElementById('language').addEventListener('click',function(){if(modal.open)render()});

@@ -13,6 +13,11 @@ button{cursor:pointer}
 .wrap{width:var(--wrap);margin-inline:auto}
 .skip{position:fixed;top:0;left:1rem;z-index:20;background:white;color:black;padding:1rem;transform:translateY(-120%)}
 .skip:focus{transform:none}
+.welcome[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:24px;display:grid;place-items:center;text-align:center;color:white;background:linear-gradient(#05091935,#050919bb),url(../intro-beijing.jpg) center/cover}
+.welcome p{font-size:clamp(40px,7vw,96px);line-height:1;letter-spacing:.12em}
+.welcome i{font-family:Georgia,serif;color:#ff5260;letter-spacing:0}
+.welcome span,.welcome strong,.welcome button{display:block;margin:12px auto}
+.welcome button{background:#100c23aa;border:1px solid white;color:white;padding:8px 16px}
 h1,h2,h3,p{margin:0 0 1rem}
 h1,h2{font-size:35px;line-height:1.2;font-weight:800;text-transform:uppercase}
 h3{font-size:20px;line-height:1.28;font-weight:750}
@@ -84,6 +89,9 @@ h3{font-size:20px;line-height:1.28;font-weight:750}
 .number-banner .wrap{width:100%;max-width:1536px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;margin:0 auto;list-style:none}
 .number-banner li{min-height:263px;padding:40px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:15px;line-height:22px;font-weight:800;text-transform:uppercase}
 .count-value{display:block;font-size:90px;line-height:1;font-variant-numeric:tabular-nums}
+.number-pages{display:none}
+.school-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.school-actions button,.school-actions a{border:1px solid var(--navy);padding:7px 10px;font:700 13px/1.4 Montserrat,Arial,sans-serif;color:var(--navy);background:white}
 .plan-checklist{padding-left:0;list-style:none}
 .plan-checklist li{padding:8px 0}
 .plan-checklist input{accent-color:var(--navy)}
@@ -173,12 +181,19 @@ dialog::backdrop{background:#000a}
  .city-gallery .section-head,.home-sec .section-head,.news-section .section-head{margin-bottom:24px}
  .city-splits{grid-template-columns:1fr}
  .city-splits article{padding:20px}
- .number-banner li{min-height:231px;padding:53px 7px 28px;justify-content:flex-start;gap:20px;font-size:13px;line-height:18px}
- .count-value{font-size:clamp(43px,15.8vw,62px)}
  .featuregrid,.home-grid,.news-grid,.svc-grid,.steps6,.advisor-grid,.grid,.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hook-inner,.footer-in{display:block}
  .footer-links{margin-top:24px}
  .page-head{padding:145px 0 46px}
+}
+@media(max-width:767px){
+ .number-banner .wrap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;overscroll-behavior-x:contain}
+ .number-banner li{flex:0 0 100%;min-height:195px;padding:34px 20px;gap:20px;font-size:13px;line-height:18px;scroll-snap-align:start}
+ .count-value{font-size:62px;line-height:75px}
+ .number-pages{display:flex;justify-content:center;gap:8px;padding:0 0 12px}
+ .number-pages button{display:grid;place-items:center;border:0;background:none;width:28px;height:28px;padding:0;color:white}
+ .number-pages button::after{content:"";width:8px;height:8px;border:1px solid white;border-radius:50%}
+ .number-pages button[aria-current="true"]::after{background:white}
 }
 @media(max-width:450px){
  .home-grid,.news-grid,.svc-grid,.steps6,.grid,.formgrid{grid-template-columns:1fr}

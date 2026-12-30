@@ -70,11 +70,13 @@ function renderSchools() {
   );
   $('count').textContent = matching.length + (lang === 'zh' ? ' 所示例院校' : ' sample institutions');
   schools.innerHTML = matching.map(u => '<article class="school" data-name="' + escapeHtml(u.name) +
-   '" role="button" tabindex="0"><div class="school-media"><img loading="lazy" src="' + u.img + '" alt="' + escapeHtml(u.city) +
+   '"><div class="school-media"><img loading="lazy" src="' + u.img + '" alt="' + escapeHtml(u.city) +
    '"></div><div class="school-body"><span class="pill">' + escapeHtml(u.degrees.join(' / ')) +
    '</span><h3>' + escapeHtml(lang === 'zh' ? u.zh : u.name) + '</h3><p>' + escapeHtml(u.city + ' · ' + u.area) +
-   '</p><p>' + escapeHtml(u.fund.join(' · ')) + '</p><strong>' + (lang === 'zh' ? '查看院校档案 ↗' : 'View profile ↗') +
-   '</strong></div></article>').join('') || '<p>No matching institutions in the sample dataset.</p>';
+   '</p><p><strong>' + (lang === 'zh' ? '奖学金类别' : 'Scholarship categories') + ':</strong> ' + escapeHtml(u.fund.join(' · ')) +
+   '</p><div class="school-actions"><button type="button">' + (lang === 'zh' ? '查看院校档案 ↗' : 'View profile ↗') +
+   '</button><a href="matcher.html?city=' + encodeURIComponent(u.city) + '#matcher">' +
+   (lang === 'zh' ? '评估匹配 →' : 'Check fit →') + '</a></div></div></article>').join('') || '<p>No matching institutions in the sample dataset.</p>';
 }
 for (const control of [search, city, degree, scholar].filter(Boolean)) control.addEventListener('input', renderSchools);
 $('searchGo')?.addEventListener('click', renderSchools);
@@ -87,26 +89,68 @@ document.querySelectorAll('#heroChips [data-city]').forEach(button => button.add
 }));
 applyLanguage();
 
+const welcome = $('welcome');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+if (welcome && !motion.matches && !sessionStorage.getItem('smart-apply-intro-seen')) {
+  welcome.showModal();
+  const timer = setTimeout(() => welcome.close(), 3400);
+  $('skipIntro').addEventListener('click', () => welcome.close());
+  welcome.addEventListener('close', () => {
+    clearTimeout(timer);
+    sessionStorage.setItem('smart-apply-intro-seen', 'yes');
+  }, {once:true});
+}
+const matcherCity = document.querySelector('#profile select[name="city"]');
+if (matcherCity && cities.includes(params.get('city'))) matcherCity.value = params.get('city');
+
 const numberBanner = document.querySelector('.number-banner');
 if (numberBanner && 'IntersectionObserver' in window) {
   const counters = [...numberBanner.querySelectorAll('[data-number]')];
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const track = numberBanner.querySelector('ul');
+  const cards = [...track.children];
+  const dots = [...numberBanner.querySelectorAll('[data-stat-page]')];
+  const mobile = matchMedia('(max-width: 767px)');
+  function scrollToCard(index) {
+    track.scrollTo({left:cards[index].offsetLeft - track.offsetLeft, behavior:motion.matches ? 'instant' : 'smooth'});
+  }
+  dots.forEach((dot,index) => dot.addEventListener('click', () => scrollToCard(index)));
+  track.addEventListener('scroll', () => {
+    const index = Math.round(track.scrollLeft / track.clientWidth);
+    dots.forEach((dot,i) => {
+      if (i === index) dot.setAttribute('aria-current','true');
+      else dot.removeAttribute('aria-current');
+    });
+  }, {passive:true});
   if (!motion.matches) {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
+    const finished = new Set();
+    function animateCounters(group) {
       const start = performance.now();
-      const duration = 2000;
+      group.forEach(counter => { finished.add(counter); counter.textContent = '0'; });
       function animate(now) {
-        const progress = motion.matches ? 1 : Math.min(1, (now - start) / duration);
-        for (const counter of counters) {
-          counter.textContent = Math.round(Number(counter.dataset.number) * (1 - (1 - progress) ** 2));
+        const progress = motion.matches ? 1 : Math.min(1, (now - start) / 1550);
+        for (const counter of group) {
+          counter.textContent = Math.round(Number(counter.dataset.number) * (1 - (1 - progress) ** 3));
         }
         if (progress < 1) requestAnimationFrame(animate);
       }
       requestAnimationFrame(animate);
-    }, {rootMargin: innerHeight >= 460 ? '-200px 0px' : '-25% 0px', threshold: 0});
-    observer.observe(numberBanner);
+    }
+    let observer;
+    function observe() {
+      observer?.disconnect();
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio < .82) continue;
+          observer.unobserve(entry.target);
+          const group = entry.target === track ? counters : [entry.target.querySelector('[data-number]')];
+          animateCounters(group.filter(counter => !finished.has(counter)));
+        }
+      }, {threshold: .82});
+      if (mobile.matches) cards.forEach(card => observer.observe(card));
+      else observer.observe(track);
+    }
+    mobile.addEventListener('change', observe);
+    observe();
   }
 }
 
