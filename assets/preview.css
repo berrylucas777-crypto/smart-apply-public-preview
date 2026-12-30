@@ -459,8 +459,31 @@ main [id]{scroll-margin-top:145px}
 @media(min-width:801px) and (min-height:501px) and (max-height:899px) and (min-aspect-ratio:1001/1000){
   .cover-documents .cover-copy h2{max-width:min(640px,48vw);font-size:clamp(30px,2.2vw,35px)}
 }
-@media(min-width:801px) and (min-height:501px) and (max-height:890px) and (min-aspect-ratio:5/3){
-  .cover-consult{--frame-position:50% 100%}
+/* Anchor the desktop crop to the space below the three faces.
+   The offset is bounded by the photo edges and the carousel's control band. */
+@media(min-width:801px) and (min-height:501px) and (min-aspect-ratio:6/5){
+  .cover-consult{--frame-position:36% clamp(100%,50%,calc(100% + 12.1vw - 93px))}
+  .cover-consult .cover-copy{width:min(17vw,400px);margin-inline:7.5% auto}
+  .cover-consult .cover-copy .btn{padding-inline:min(1.6vw,24px)}
+}
+@media(min-width:801px) and (min-height:501px) and (1/1 < aspect-ratio < 6/5){
+  .cover-consult{--frame-position:50% 36%}
+  .cover-consult .cover-copy{width:min(calc(100% - 64px),550px);margin:0 auto 106px}
+}
+@media(min-width:801px) and (min-height:501px) and (min-aspect-ratio:9/4){
+  .cover{min-height:max(570px,calc(17.4vw + 295px))}
+  .cover-consult{--frame-position:50% clamp(100%,min(0px,calc(148px - 8.30vw)),min(0px,calc(100% + 28.98vw - 93px)))}
+  .cover-consult .cover-copy{width:min(13vw,400px)}
+}
+
+/* A short desktop viewport needs less top chrome above the photograph. */
+@media(min-width:801px) and (max-width:1500px) and (min-height:501px) and (min-aspect-ratio:11/5){
+  .site-header:not(.scrolled) .masthead{height:96px}
+  .site-header:not(.scrolled) .brand{top:22px}
+  .site-header:not(.scrolled) .header-actions{top:7px}
+  .site-header:not(.scrolled) #site-nav{top:56px}
+  .site-header:not(.scrolled) .nav-active>.nav-panel,
+  .site-header:not(.scrolled).mega-open .nav-shade{top:152px}
 }
 
 /* Keep the front of the page and carousel in view on a rotated phone. */

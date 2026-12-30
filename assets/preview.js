@@ -251,11 +251,11 @@ if (carousel) {
     image.loading = 'eager';
     const job = (async () => {
       if (await decodeImage(image)) return true;
-      const portrait = matchMedia('(max-aspect-ratio: 1/1), (max-width: 767px) and (orientation: portrait)').matches;
-      image.closest('picture').querySelectorAll('source').forEach(source => source.remove());
+      const sources = [...image.closest('picture').querySelectorAll('source')];
+      const selected = sources.find(source => matchMedia(source.media).matches) || image;
+      const lowDensity = selected.srcset.split(',')[0].trim().split(/\s+/)[0] || image.src;
+      sources.forEach(source => source.remove());
       image.removeAttribute('srcset');
-      const tablet = matchMedia('(min-width: 600px) and (max-aspect-ratio: 1/1)').matches;
-      const lowDensity = image.dataset.poster + (tablet ? '-t.webp' : portrait ? '-m.webp' : '-d.webp');
       if (!image.currentSrc.endsWith(lowDensity)) {
         image.src = lowDensity;
         if (await decodeImage(image)) return true;
