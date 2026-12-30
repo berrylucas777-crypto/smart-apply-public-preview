@@ -1,0 +1,162 @@
+const $ = id => document.getElementById(id);
+let lang = sessionStorage.getItem('preview-language') === 'zh' ? 'zh' : 'en';
+const nav = $('site-nav');
+const menu = document.querySelector('.menu-toggle');
+
+function setMenu(open) {
+  menu.setAttribute('aria-expanded', open);
+  document.body.classList.toggle('menu-open', open);
+}
+menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+nav.addEventListener('click', event => { if (event.target.closest('a')) setMenu(false); });
+nav.querySelectorAll('.sub-toggle').forEach(button => button.addEventListener('click', () => {
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', open);
+  button.textContent = open ? '−' : '+';
+}));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    setMenu(false);
+    menu.focus();
+  }
+});
+const language = $('language');
+const initial = new Map([...document.querySelectorAll('[data-i]')].map(node => [node, node.innerHTML]));
+const numberLabels = new Map([...document.querySelectorAll('[data-label-zh]')].map(node => [node, node.textContent]));
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  language.textContent = lang === 'en' ? '中文' : 'English';
+  for (const [node, content] of initial) {
+    node.innerHTML = lang === 'zh' ? i18n[node.dataset.i]?.[1] || content : content;
+  }
+  for (const [node, english] of numberLabels) node.textContent = lang === 'zh' ? node.dataset.labelZh : english;
+  renderSchools();
+}
+language.addEventListener('click', () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  sessionStorage.setItem('preview-language', lang);
+  applyLanguage();
+});
+document.querySelector('[data-mobile-language]').addEventListener('click', () => language.click());
+document.querySelectorAll('[data-account],#hookRegisterBtn').forEach(button => {
+  button.addEventListener('click', () => $('account-note').showModal());
+});
+$('savePlanBtn')?.addEventListener('click', event => {
+  window.savePreviewShortlist(window.__smartApplyShortlist, event.currentTarget);
+});
+const params = new URLSearchParams(location.search);
+const city = $('city');
+const schools = $('schools');
+const search = $('search');
+const degree = $('degree');
+const scholar = $('scholar');
+const cities = [...new Set(universities.map(school => school.city))];
+for (const select of [city, document.querySelector('#profile select[name="city"]')].filter(Boolean)) {
+  select.replaceChildren(select.options[0], ...cities.map(name => new Option(name, name)));
+}
+if (city) city.value = cities.includes(params.get('city')) ? params.get('city') : '';
+if (search) search.value = params.get('q') || '';
+const escapeHtml = text => String(text).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+
+function renderSchools() {
+  if (!schools) return;
+  const query = search.value.trim().toLowerCase();
+  const matching = universities.filter(u =>
+    [u.name,u.zh,u.city,u.area].some(value => value.toLowerCase().includes(query)) &&
+    (!city.value || u.city === city.value) &&
+    (!degree.value || u.degrees.includes(degree.value)) &&
+    (!scholar.value || u.fund.includes(scholar.value))
+  );
+  $('count').textContent = matching.length + (lang === 'zh' ? ' 所示例院校' : ' sample institutions');
+  schools.innerHTML = matching.map(u => '<article class="school" data-name="' + escapeHtml(u.name) +
+   '" role="button" tabindex="0"><div class="school-media"><img loading="lazy" src="' + u.img + '" alt="' + escapeHtml(u.city) +
+   '"></div><div class="school-body"><span class="pill">' + escapeHtml(u.degrees.join(' / ')) +
+   '</span><h3>' + escapeHtml(lang === 'zh' ? u.zh : u.name) + '</h3><p>' + escapeHtml(u.city + ' · ' + u.area) +
+   '</p><p>' + escapeHtml(u.fund.join(' · ')) + '</p><strong>' + (lang === 'zh' ? '查看院校档案 ↗' : 'View profile ↗') +
+   '</strong></div></article>').join('') || '<p>No matching institutions in the sample dataset.</p>';
+}
+for (const control of [search, city, degree, scholar].filter(Boolean)) control.addEventListener('input', renderSchools);
+$('searchGo')?.addEventListener('click', renderSchools);
+document.querySelectorAll('#cityChips [data-city]').forEach(button => button.addEventListener('click', () => {
+  city.value = button.dataset.city;
+  renderSchools();
+}));
+document.querySelectorAll('#heroChips [data-city]').forEach(button => button.addEventListener('click', () => {
+  location.href = 'universities.html' + (button.dataset.city ? '?city=' + encodeURIComponent(button.dataset.city) : '');
+}));
+applyLanguage();
+
+const numberBanner = document.querySelector('.number-banner');
+if (numberBanner && 'IntersectionObserver' in window) {
+  const counters = [...numberBanner.querySelectorAll('[data-number]')];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!motion.matches) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      const start = performance.now();
+      const duration = 2000;
+      function animate(now) {
+        const progress = motion.matches ? 1 : Math.min(1, (now - start) / duration);
+        for (const counter of counters) {
+          counter.textContent = Math.round(Number(counter.dataset.number) * (1 - (1 - progress) ** 2));
+        }
+        if (progress < 1) requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }, {rootMargin: innerHeight >= 460 ? '-200px 0px' : '-25% 0px', threshold: 0});
+    observer.observe(numberBanner);
+  }
+}
+
+const carousel = document.querySelector('.cover');
+if (carousel) {
+  const slides = [...carousel.querySelectorAll('.cover-slide')];
+  const pause = carousel.querySelector('[data-pause]');
+  const count = carousel.querySelector('[data-count]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let position = 0;
+  let timer;
+  let paused = reduced.matches;
+  let touchX;
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!paused && !document.hidden && !carousel.matches(':focus-within')) {
+      timer = setTimeout(() => show(position + 1), 10500);
+    }
+  }
+  function show(index) {
+    slides[position].hidden = true;
+    position = (index + slides.length) % slides.length;
+    slides[position].hidden = false;
+    count.textContent = (position + 1) + ' of ' + slides.length;
+    schedule();
+  }
+  function setPause(value) {
+    paused = value;
+    pause.textContent = paused ? '▶' : 'Ⅱ';
+    pause.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+    schedule();
+  }
+  carousel.querySelector('[data-prev]').addEventListener('click', () => show(position - 1));
+  carousel.querySelector('[data-next]').addEventListener('click', () => show(position + 1));
+  pause.addEventListener('click', () => setPause(!paused));
+  carousel.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      show(position + (event.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  carousel.addEventListener('touchstart', event => { touchX = event.changedTouches[0].clientX; }, {passive:true});
+  carousel.addEventListener('touchend', event => {
+    const travel = event.changedTouches[0].clientX - touchX;
+    if (Math.abs(travel) > 55) show(position + (travel < 0 ? 1 : -1));
+  }, {passive:true});
+  carousel.addEventListener('focusin', schedule);
+  carousel.addEventListener('focusout', () => requestAnimationFrame(schedule));
+  document.addEventListener('visibilitychange', schedule);
+  reduced.addEventListener('change', () => setPause(reduced.matches));
+  setPause(paused);
+}
